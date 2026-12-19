@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}{{ program.title }}{% endblock %}
+{% block content %}
+<div class="detail">
+  <article>
+    <div class="card__meta">{{ program.category.name }}</div>
+    <h1>{{ program.title }}</h1>
+    <p class="lead">{{ program.short_description }}</p>
+    <table class="props">
+      <tr><th>Формат</th><td>{{ program.get_study_format_display }}</td></tr>
+      <tr><th>Объём</th><td>{{ program.hours }} ак. ч ({{ program.duration_weeks }} нед.)</td></tr>
+      <tr><th>Ближайший старт</th><td>{{ program.start_date|date:"d E Y"|default:"по мере набора группы" }}</td></tr>
+      <tr><th>Мест в группе</th><td>{{ program.seats }}</td></tr>
+      <tr><th>Документ</th><td>{{ program.document }}</td></tr>
+      <tr><th>Стоимость</th><td><b>{{ program.price|floatformat:0|intcomma }} ₽</b>, возможна оплата частями</td></tr>
+    </table>
+    <div class="text">{{ program.description|linebreaks }}</div>
+  </article>
+  <aside class="panel">
+    <h2>Заявка на обучение</h2>
+    <form method="post" novalidate>{% csrf_token %}{% include "includes/form.html" %}<button class="btn btn--wide">Отправить заявку</button></form>
+  </aside>
+</div>
+{% endblock %}

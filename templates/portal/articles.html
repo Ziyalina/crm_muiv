@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Статьи{% endblock %}
+{% block content %}
+<h1>Статьи и новости</h1>
+<div class="cards">
+  {% for a in page %}
+  <article class="card"><div class="card__meta">{{ a.published_at|date:"d.m.Y" }}</div><h3><a href="{{ a.get_absolute_url }}">{{ a.title }}</a></h3><p>{{ a.lead }}</p></article>
+  {% endfor %}
+</div>
+{% include "includes/pager.html" %}
+{% endblock %}

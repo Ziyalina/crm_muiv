@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Контакты{% endblock %}
+{% block content %}
+<h1>Контакты</h1>
+<div class="tiles">
+  <div class="tile"><b>Адрес</b><span>г. Москва, 2-й Кожуховский проезд, д. 12, стр. 1</span></div>
+  <div class="tile"><b>Режим работы</b><span>понедельник-пятница, 9:00-18:00</span></div>
+  <div class="tile"><b>Заявки</b><span>через форму на странице программы, ответ в течение 15 минут в рабочее время</span></div>
+  <div class="tile"><b>Вопросы</b><span><a href="{% url 'portal:feedback' %}">форма обратной связи</a></span></div>
+</div>
+{% endblock %}

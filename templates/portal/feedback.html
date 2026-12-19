@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Обратная связь{% endblock %}
+{% block content %}
+<div class="detail">
+  <article>
+    <h1>Обратная связь</h1>
+    <p>Задайте вопрос о программах, договоре или оплате. Сообщение поступит администратору центра, ответ направляется на указанный e-mail в течение одного рабочего дня.</p>
+    <form method="post" class="panel" novalidate>{% csrf_token %}{% include "includes/form.html" %}<button class="btn">Отправить сообщение</button></form>
+  </article>
+  <aside class="panel"><h2>Контакты</h2><p>Москва, 2-й Кожуховский проезд, 12, стр. 1</p><p>Приёмная комиссия ДПО<br>Пн-Пт 9:00-18:00</p></aside>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title }}{% endblock %}
+{% block content %}
+<article class="text narrow">
+  <div class="card__meta">{{ article.published_at|date:"d E Y" }}</div>
+  <h1>{{ article.title }}</h1>
+  <p class="lead">{{ article.lead }}</p>
+  {{ article.text|linebreaks }}
+  <p><a href="{% url 'portal:articles' %}">← Все статьи</a></p>
+</article>
+{% endblock %}

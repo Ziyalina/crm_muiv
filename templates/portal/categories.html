@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Направления{% endblock %}
+{% block content %}
+<h1>Направления обучения</h1>
+{% for c in categories %}
+<section class="block">
+  <h2>{{ c.name }}</h2><p>{{ c.description }}</p>
+  <ul class="list">{% for p in c.programs.all %}<li><a href="{{ p.get_absolute_url }}">{{ p.title }}</a> - {{ p.hours }} ак. ч</li>{% endfor %}</ul>
+</section>
+{% endfor %}
+{% endblock %}

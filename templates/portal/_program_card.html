@@ -1,0 +1,6 @@
+{% load humanize %}<article class="card">
+  <div class="card__meta">{{ p.category.name }} · {{ p.get_study_format_display }}</div>
+  <h3><a href="{{ p.get_absolute_url }}">{{ p.title }}</a></h3>
+  <p>{{ p.short_description }}</p>
+  <div class="card__foot"><span>{{ p.hours }} ак. ч · старт {{ p.start_date|date:"d.m.Y"|default:"по набору" }}</span><b>{{ p.price|floatformat:0|intcomma }} ₽</b></div>
+</article>

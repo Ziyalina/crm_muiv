@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Вопросы и ответы{% endblock %}
+{% block content %}
+<h1>Вопросы и ответы</h1>
+<div class="faq">
+  {% for f in items %}<details {% if forloop.first %}open{% endif %}><summary>{{ f.question }}</summary><p>{{ f.answer }}</p></details>{% endfor %}
+</div>
+<p>Не нашли ответ? <a href="{% url 'portal:feedback' %}">Напишите нам</a>.</p>
+{% endblock %}
