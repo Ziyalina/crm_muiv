@@ -23,7 +23,7 @@ def register(request):
                       "source": Source.objects.filter(code="site").first()})
         Client.objects.filter(phone=user.phone, user__isnull=True).update(user=user)
         login(request, user)
-        messages.success(request, "Регистрация завершена. Добро пожаловать в личный кабинет!")
+        messages.success(request, "Регистрация завершена. Добро пожаловать!")
         return redirect("accounts:profile")
     return render(request, "accounts/register.html",
                   {"form": form, "breadcrumbs": [("Главная", "/"), ("Регистрация", None)]})

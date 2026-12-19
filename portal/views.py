@@ -84,7 +84,7 @@ def faq(request):
 
 
 def feedback(request):
-    """Форма обратной связи: сообщение сохраняется в БД и видно в панели администратора."""
+    """Форма обратной связи: сообщение сохраняется в БД и доступно в служебной админке /django-admin/."""
     form = FeedbackForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         form.save()

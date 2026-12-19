@@ -1,4 +1,5 @@
-"""Рабочее место менеджера по продажам: обращения, сделки (канбан), клиенты, задачи, договоры."""
+"""Рабочее место менеджера по продажам: обращения, сделки (канбан), клиенты, задачи."""
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
@@ -12,7 +13,14 @@ from accounts.decorators import staff_required
 from accounts.files import validate_upload
 from accounts.forms import UploadForm
 from crm import services
-from crm.forms import ActivityForm, ClientForm, DealForm, LeadForm, LostReasonForm, TaskForm
+from crm.forms import (
+    ActivityForm,
+    ClientForm,
+    DealForm,
+    LeadForm,
+    LostReasonForm,
+    TaskForm,
+)
 from crm.models import Attachment, Client, Deal, DealStage, Lead, Task
 
 
@@ -38,12 +46,23 @@ def dashboard(request):
     deals = own(Deal.objects.all(), user)
     ctx = {
         "new_leads": own(Lead.objects.filter(status=Lead.Status.NEW), user)[:8],
-        "tasks": own(Task.objects.filter(is_done=False), user, "assignee").select_related("deal", "lead")[:10],
+        "tasks": own(
+            Task.objects.filter(is_done=False), user, "assignee"
+        ).select_related("deal", "lead")[:10],
         "open_deals": deals.filter(stage__is_final=False).count(),
-        "open_sum": deals.filter(stage__is_final=False).aggregate(s=Sum("amount"))["s"] or 0,
-        "won_month": deals.filter(stage__is_success=True, closed_at__month=today.month,
-                                  closed_at__year=today.year).aggregate(s=Sum("amount"))["s"] or 0,
-        "overdue": own(Task.objects.filter(is_done=False, due_date__lt=timezone.now()), user, "assignee").count(),
+        "open_sum": deals.filter(stage__is_final=False).aggregate(s=Sum("amount"))["s"]
+        or 0,
+        "won_month": deals.filter(
+            stage__is_success=True,
+            closed_at__month=today.month,
+            closed_at__year=today.year,
+        ).aggregate(s=Sum("amount"))["s"]
+        or 0,
+        "overdue": own(
+            Task.objects.filter(is_done=False, due_date__lt=timezone.now()),
+            user,
+            "assignee",
+        ).count(),
         "stats": services.funnel_stats(manager=None if user.is_admin_role else user),
         "breadcrumbs": crumbs(("Рабочий стол", None)),
     }
@@ -51,6 +70,7 @@ def dashboard(request):
 
 
 # ---------- Обращения ----------
+
 
 @staff_required
 def lead_list(request):
@@ -60,11 +80,21 @@ def lead_list(request):
     if status:
         qs = qs.filter(status=status)
     if q:
-        qs = qs.filter(Q(name__icontains=q) | Q(phone__icontains=q) | Q(email__icontains=q))
+        qs = qs.filter(
+            Q(name__icontains=q) | Q(phone__icontains=q) | Q(email__icontains=q)
+        )
     page = Paginator(qs, 15).get_page(request.GET.get("page"))
-    return render(request, "crm/lead_list.html", {"page": page, "status": status, "q": q,
-                                                   "statuses": Lead.Status.choices,
-                                                   "breadcrumbs": crumbs(("Обращения", None))})
+    return render(
+        request,
+        "crm/lead_list.html",
+        {
+            "page": page,
+            "status": status,
+            "q": q,
+            "statuses": Lead.Status.choices,
+            "breadcrumbs": crumbs(("Обращения", None)),
+        },
+    )
 
 
 @staff_required
@@ -74,8 +104,15 @@ def lead_create(request):
         lead = form.save()
         messages.success(request, f"Обращение «{lead.name}» зарегистрировано")
         return redirect("crm:lead_detail", pk=lead.pk)
-    return render(request, "crm/form.html", {"form": form, "title": "Новое обращение",
-                                             "breadcrumbs": crumbs(("Обращения", "/crm/leads/"), ("Новое", None))})
+    return render(
+        request,
+        "crm/form.html",
+        {
+            "form": form,
+            "title": "Новое обращение",
+            "breadcrumbs": crumbs(("Обращения", "/crm/leads/"), ("Новое", None)),
+        },
+    )
 
 
 @staff_required
@@ -89,7 +126,10 @@ def lead_detail(request, pk):
             lead.first_contact_at = lead.first_contact_at or timezone.now()
             lead.status = Lead.Status.IN_WORK
             lead.save()
-            messages.info(request, f"Контакт зафиксирован. Время реакции: {lead.reaction_minutes()} мин.")
+            messages.info(
+                request,
+                f"Контакт зафиксирован. Время реакции: {lead.reaction_minutes()} мин.",
+            )
         elif action == "convert" and lead.program:
             deal = services.convert_lead(lead, request.user)
             messages.success(request, "Создана сделка")
@@ -98,39 +138,67 @@ def lead_detail(request, pk):
             lead.status = Lead.Status.REJECTED
             lead.save()
         return redirect("crm:lead_detail", pk=pk)
-    return render(request, "crm/lead_detail.html",
-                  {"lead": lead, "breadcrumbs": crumbs(("Обращения", "/crm/leads/"), (lead.name, None))})
+    return render(
+        request,
+        "crm/lead_detail.html",
+        {
+            "lead": lead,
+            "breadcrumbs": crumbs(("Обращения", "/crm/leads/"), (lead.name, None)),
+        },
+    )
 
 
 # ---------- Сделки ----------
+
 
 @staff_required
 def deal_board(request):
     """Канбан-доска: сделки сгруппированы по этапам воронки."""
     deals = own(Deal.objects.select_related("client", "program", "stage"), request.user)
-    columns = [{"stage": s, "deals": [d for d in deals if d.stage_id == s.id]} for s in DealStage.objects.all()]
+    columns = [
+        {"stage": s, "deals": [d for d in deals if d.stage_id == s.id]}
+        for s in DealStage.objects.all()
+    ]
     for col in columns:
         col["sum"] = sum(d.amount for d in col["deals"])
-    return render(request, "crm/deal_board.html", {"columns": columns, "lost_form": LostReasonForm(),
-                                                    "breadcrumbs": crumbs(("Сделки", None))})
+    return render(
+        request,
+        "crm/deal_board.html",
+        {
+            "columns": columns,
+            "lost_form": LostReasonForm(),
+            "breadcrumbs": crumbs(("Сделки", None)),
+        },
+    )
 
 
 @staff_required
 def deal_create(request):
-    form = DealForm(request.POST or None, initial={"manager": request.user,
-                                                   "stage": DealStage.objects.first()})
+    form = DealForm(
+        request.POST or None,
+        initial={"manager": request.user, "stage": DealStage.objects.first()},
+    )
     if request.method == "POST" and form.is_valid():
         deal = form.save()
         messages.success(request, "Сделка создана")
         return redirect(deal.get_absolute_url())
-    return render(request, "crm/form.html", {"form": form, "title": "Новая сделка",
-                                             "breadcrumbs": crumbs(("Сделки", "/crm/deals/"), ("Новая", None))})
+    return render(
+        request,
+        "crm/form.html",
+        {
+            "form": form,
+            "title": "Новая сделка",
+            "breadcrumbs": crumbs(("Сделки", "/crm/deals/"), ("Новая", None)),
+        },
+    )
 
 
 @staff_required
 def deal_detail(request, pk):
-    """Карточка сделки: история, задачи, договор, смена этапа."""
-    deal = get_object_or_404(Deal.objects.select_related("client", "program", "stage", "manager"), pk=pk)
+    """Карточка сделки: история, задачи, смена этапа."""
+    deal = get_object_or_404(
+        Deal.objects.select_related("client", "program", "stage", "manager"), pk=pk
+    )
     check_owner(deal, request.user)
     act_form = ActivityForm(request.POST if "add_activity" in request.POST else None)
     task_form = TaskForm(request.POST if "add_task" in request.POST else None)
@@ -145,9 +213,14 @@ def deal_detail(request, pk):
             task.deal, task.assignee = deal, deal.manager or request.user
             task.save()
             return redirect(deal.get_absolute_url())
-    ctx = {"deal": deal, "act_form": act_form, "task_form": task_form, "stages": DealStage.objects.all(),
-           "lost_form": LostReasonForm(),
-           "breadcrumbs": crumbs(("Сделки", "/crm/deals/"), (deal.title, None))}
+    ctx = {
+        "deal": deal,
+        "act_form": act_form,
+        "task_form": task_form,
+        "stages": DealStage.objects.all(),
+        "lost_form": LostReasonForm(),
+        "breadcrumbs": crumbs(("Сделки", "/crm/deals/"), (deal.title, None)),
+    }
     return render(request, "crm/deal_detail.html", ctx)
 
 
@@ -169,26 +242,43 @@ def deal_move(request, pk):
 
 # ---------- Клиенты ----------
 
+
 @staff_required
 def client_list(request):
     qs = own(Client.objects.select_related("source", "manager"), request.user)
     q = request.GET.get("q", "").strip()
     if q:
-        qs = qs.filter(Q(full_name__icontains=q) | Q(phone__icontains=q) | Q(company__icontains=q))
+        qs = qs.filter(
+            Q(full_name__icontains=q) | Q(phone__icontains=q) | Q(company__icontains=q)
+        )
     page = Paginator(qs, 15).get_page(request.GET.get("page"))
-    return render(request, "crm/client_list.html", {"page": page, "q": q,
-                                                     "breadcrumbs": crumbs(("Клиенты", None))})
+    return render(
+        request,
+        "crm/client_list.html",
+        {"page": page, "q": q, "breadcrumbs": crumbs(("Клиенты", None))},
+    )
 
 
 @staff_required
 def client_edit(request, pk=None):
     client = get_object_or_404(Client, pk=pk) if pk else None
-    form = ClientForm(request.POST or None, instance=client, initial={"manager": request.user})
+    form = ClientForm(
+        request.POST or None, instance=client, initial={"manager": request.user}
+    )
     if request.method == "POST" and form.is_valid():
         client = form.save()
         return redirect(client.get_absolute_url())
-    return render(request, "crm/form.html", {"form": form, "title": "Карточка клиента",
-                                             "breadcrumbs": crumbs(("Клиенты", "/crm/clients/"), ("Редактирование", None))})
+    return render(
+        request,
+        "crm/form.html",
+        {
+            "form": form,
+            "title": "Карточка клиента",
+            "breadcrumbs": crumbs(
+                ("Клиенты", "/crm/clients/"), ("Редактирование", None)
+            ),
+        },
+    )
 
 
 @staff_required
@@ -199,17 +289,30 @@ def client_detail(request, pk):
     if request.method == "POST" and form.is_valid():
         try:
             validate_upload(form.cleaned_data["file"])
-            Attachment.objects.create(client=client, title=form.cleaned_data["title"],
-                                      file=form.cleaned_data["file"], uploaded_by=request.user)
+            Attachment.objects.create(
+                client=client,
+                title=form.cleaned_data["title"],
+                file=form.cleaned_data["file"],
+                uploaded_by=request.user,
+            )
             return redirect(client.get_absolute_url())
         except ValidationError as err:
             form.add_error("file", err)
-    return render(request, "crm/client_detail.html",
-                  {"client": client, "form": form,
-                   "breadcrumbs": crumbs(("Клиенты", "/crm/clients/"), (client.full_name, None))})
+    return render(
+        request,
+        "crm/client_detail.html",
+        {
+            "client": client,
+            "form": form,
+            "breadcrumbs": crumbs(
+                ("Клиенты", "/crm/clients/"), (client.full_name, None)
+            ),
+        },
+    )
 
 
 # ---------- Задачи ----------
+
 
 @staff_required
 def task_list(request):
@@ -219,4 +322,8 @@ def task_list(request):
         task.is_done = True
         task.save()
         return redirect("crm:tasks")
-    return render(request, "crm/task_list.html", {"tasks": tasks[:50], "breadcrumbs": crumbs(("Задачи", None))})
+    return render(
+        request,
+        "crm/task_list.html",
+        {"tasks": tasks[:50], "breadcrumbs": crumbs(("Задачи", None))},
+    )

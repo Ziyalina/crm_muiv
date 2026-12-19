@@ -3,6 +3,7 @@
 распределение обращений, преобразование лида в сделку, смена этапа,
 формирование договора и расчёт показателей воронки.
 """
+
 from datetime import timedelta
 from decimal import Decimal
 
@@ -11,28 +12,56 @@ from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
 from accounts.models import User
-from crm.models import Activity, Client, Contract, Deal, DealStage, Lead, Payment, Source, Task
+from crm.models import (
+    Activity,
+    Client,
+    Contract,
+    Deal,
+    DealStage,
+    Lead,
+    Payment,
+    Source,
+    Task,
+)
 
 
 def pick_manager():
-    """Выбирает менеджера с наименьшим числом открытых обращений (равномерная загрузка)."""
-    managers = (User.objects.filter(role=User.Role.MANAGER, is_active=True)
-                .annotate(open_leads=Count("leads", filter=Q(leads__status__in=[Lead.Status.NEW,
-                                                                                 Lead.Status.IN_WORK])))
-                .order_by("open_leads", "id"))
+    """Выбирает менеджера с наименьшим числом открытых обращений."""
+    managers = (
+        User.objects.filter(role=User.Role.MANAGER, is_active=True)
+        .annotate(
+            open_leads=Count(
+                "leads",
+                filter=Q(leads__status__in=[Lead.Status.NEW, Lead.Status.IN_WORK]),
+            )
+        )
+        .order_by("open_leads", "id")
+    )
     return managers.first()
 
 
 @transaction.atomic
 def register_lead(name, phone, email, program, comment, source_code="site"):
-    """Регистрирует заявку с сайта: создаёт лид, назначает менеджера и задачу «перезвонить за 15 минут»."""
+    """Регистрирует заявку: создаёт лид, менеджера и задачу «связаться за 15 мин»."""
     source = Source.objects.filter(code=source_code).first()
     manager = pick_manager()
-    lead = Lead.objects.create(name=name, phone=phone, email=email, program=program,
-                               comment=comment, source=source, manager=manager)
+    lead = Lead.objects.create(
+        name=name,
+        phone=phone,
+        email=email,
+        program=program,
+        comment=comment,
+        source=source,
+        manager=manager,
+    )
     if manager:
-        Task.objects.create(title=f"Связаться с {name} по заявке с сайта", lead=lead, assignee=manager,
-                            priority=Task.Priority.HIGH, due_date=timezone.now() + timedelta(minutes=15))
+        Task.objects.create(
+            title=f"Связаться с {name} по заявке с сайта",
+            lead=lead,
+            assignee=manager,
+            priority=Task.Priority.HIGH,
+            due_date=timezone.now() + timedelta(minutes=15),
+        )
     return lead
 
 
@@ -41,20 +70,34 @@ def convert_lead(lead, user):
     """Преобразует обращение в клиента и сделку на первом этапе воронки."""
     client = lead.client or Client.objects.filter(phone=lead.phone).first()
     if client is None:
-        client = Client.objects.create(full_name=lead.name, phone=lead.phone, email=lead.email,
-                                       source=lead.source, manager=lead.manager or user)
+        client = Client.objects.create(
+            full_name=lead.name,
+            phone=lead.phone,
+            email=lead.email,
+            source=lead.source,
+            manager=lead.manager or user,
+        )
     first_stage = DealStage.objects.order_by("sort_order").first()
-    deal = Deal.objects.create(title=f"{lead.program or 'Обучение'} - {client.full_name}",
-                               client=client, program=lead.program, manager=lead.manager or user,
-                               stage=first_stage, lead=lead,
-                               expected_close=timezone.localdate() + timedelta(days=14))
+    deal = Deal.objects.create(
+        title=f"{lead.program or 'Обучение'} - {client.full_name}",
+        client=client,
+        program=lead.program,
+        manager=lead.manager or user,
+        stage=first_stage,
+        lead=lead,
+        expected_close=timezone.localdate() + timedelta(days=14),
+    )
     lead.client = client
     lead.status = Lead.Status.CONVERTED
     if not lead.first_contact_at:
         lead.first_contact_at = timezone.now()
     lead.save()
-    Activity.objects.create(deal=deal, kind=Activity.Kind.NOTE, author=user,
-                            text=f"Сделка создана из обращения от {lead.created_at:%d.%m.%Y %H:%M}")
+    Activity.objects.create(
+        deal=deal,
+        kind=Activity.Kind.NOTE,
+        author=user,
+        text=f"Сделка создана из обращения от {lead.created_at:%d.%m.%Y %H:%M}",
+    )
     return deal
 
 
@@ -66,8 +109,12 @@ def move_deal(deal, stage, user, reason=""):
     if stage.is_final and not stage.is_success:
         deal.lost_reason = reason or deal.lost_reason
     deal.save()
-    Activity.objects.create(deal=deal, kind=Activity.Kind.STAGE, author=user,
-                            text=f"Этап изменён: «{old}» -> «{stage}»")
+    Activity.objects.create(
+        deal=deal,
+        kind=Activity.Kind.STAGE,
+        author=user,
+        text=f"Этап изменён: «{old}» -> «{stage}»",
+    )
     return deal
 
 
@@ -82,12 +129,16 @@ def next_contract_number():
 def create_contract(deal, parts=1):
     """Создаёт договор по сделке и график платежей (оплата одной суммой или частями)."""
     contract, created = Contract.objects.get_or_create(
-        deal=deal, defaults={"number": next_contract_number(), "amount": deal.amount})
+        deal=deal, defaults={"number": next_contract_number(), "amount": deal.amount}
+    )
     if created:
         part = (deal.amount / parts).quantize(Decimal("0.01"))
         for i in range(parts):
-            Payment.objects.create(contract=contract, amount=part,
-                                   due_date=timezone.localdate() + timedelta(days=30 * i + 5))
+            Payment.objects.create(
+                contract=contract,
+                amount=part,
+                due_date=timezone.localdate() + timedelta(days=30 * i + 5),
+            )
     return contract
 
 
@@ -103,8 +154,13 @@ def funnel_stats(date_from=None, date_to=None, manager=None):
     by_stage = []
     for stage in DealStage.objects.all():
         qs = deals.filter(stage=stage)
-        by_stage.append({"stage": stage, "count": qs.count(),
-                         "amount": qs.aggregate(s=Sum("amount"))["s"] or Decimal("0")})
+        by_stage.append(
+            {
+                "stage": stage,
+                "count": qs.count(),
+                "amount": qs.aggregate(s=Sum("amount"))["s"] or Decimal("0"),
+            }
+        )
     total = deals.count()
     won = deals.filter(stage__is_success=True)
     won_sum = won.aggregate(s=Sum("amount"))["s"] or Decimal("0")
@@ -114,5 +170,7 @@ def funnel_stats(date_from=None, date_to=None, manager=None):
         "won": won.count(),
         "won_sum": won_sum,
         "conversion": round(won.count() * 100 / total, 1) if total else 0,
-        "avg_check": (won_sum / won.count()).quantize(Decimal("1")) if won.count() else 0,
+        "avg_check": (
+            (won_sum / won.count()).quantize(Decimal("1")) if won.count() else 0
+        ),
     }
