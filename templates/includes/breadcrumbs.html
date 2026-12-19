@@ -1,0 +1,8 @@
+{% if breadcrumbs %}
+<nav class="crumbs" aria-label="Навигационная цепочка">
+  {% for label, link in breadcrumbs %}
+    {% if link and not forloop.last %}<a href="{{ link }}">{{ label }}</a><span class="crumbs__sep">›</span>
+    {% else %}<span class="crumbs__current">{{ label }}</span>{% endif %}
+  {% endfor %}
+</nav>
+{% endif %}

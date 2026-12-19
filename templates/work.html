@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block layout %}
+<div class="workspace">
+  {% if not user.is_client_role %}{% include "includes/sidebar_crm.html" %}{% endif %}
+  <section class="workspace__content">{% block content %}{% endblock %}</section>
+</div>
+{% endblock %}

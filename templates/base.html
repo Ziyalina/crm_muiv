@@ -1,0 +1,51 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ SITE_NAME }}{% endblock %} | МУИВ</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<header class="topbar">
+  <div class="wrap topbar__inner">
+    <a class="logo" href="{% url 'portal:home' %}"><span class="logo__mark">В</span>
+      <span class="logo__text">{{ SITE_NAME }}<small>Московский университет им. С.Ю. Витте</small></span></a>
+    <button class="burger" type="button" data-toggle="menu" aria-label="Открыть меню">&#9776;</button>
+    <div class="userbox">
+      {% if user.is_authenticated %}
+        {% if user.is_admin_role or user.is_manager_role %}<a href="{% url 'crm:dashboard' %}">CRM</a>{% endif %}
+        {% if user.is_client_role %}<a href="{% url 'accounts:profile' %}">Профиль</a>{% endif %}
+        <span class="userbox__name">{{ user.full_name }} · {{ user.get_role_display }}</span>
+        <form method="post" action="{% url 'accounts:logout' %}" class="inline">{% csrf_token %}<button class="link">Выйти</button></form>
+      {% else %}
+        <a href="{% url 'accounts:login' %}">Вход</a><a class="btn btn--small" href="{% url 'accounts:register' %}">Регистрация</a>
+      {% endif %}
+    </div>
+  </div>
+  <nav class="mainmenu" id="menu">
+    <div class="wrap">
+      {% for name, label in MAIN_MENU %}{% url name as link %}
+        <a href="{{ link }}" class="{% if request.path == link %}active{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </nav>
+</header>
+
+<main class="wrap {% block main_class %}{% endblock %}">
+  {% include "includes/breadcrumbs.html" %}
+  {% include "includes/messages.html" %}
+  {% block layout %}{% block content %}{% endblock %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <div><b>{{ SITE_NAME }}</b><br>ЧОУ ВО «Московский университет им. С.Ю. Витте»<br>Платные образовательные программы</div>
+    <div><a href="{% url 'portal:contacts' %}">Контакты</a><br><a href="{% url 'portal:feedback' %}">Обратная связь</a><br><a href="{% url 'portal:help' %}">Справка по системе</a></div>
+    <div class="footer__author">Разработка: {{ AUTHOR_NAME }}<br>Выпускная квалификационная работа, {% now "Y" %}</div>
+  </div>
+</footer>
+<script src="{% static 'js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
