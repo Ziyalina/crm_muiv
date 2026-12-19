@@ -1,0 +1,6 @@
+{% extends "work.html" %}
+{% block title %}Профиль{% endblock %}
+{% block content %}
+<h1>Профиль</h1>
+<form method="post" class="panel form-2col" novalidate>{% csrf_token %}{% include "includes/form.html" %}<button class="btn">Сохранить</button></form>
+{% endblock %}

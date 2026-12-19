@@ -1,0 +1,20 @@
+{% extends "work.html" %}
+{% block title %}Обращение{% endblock %}
+{% block content %}
+<h1>Обращение: {{ lead.name }}</h1>
+<table class="props">
+  <tr><th>Телефон</th><td>{{ lead.phone }}</td></tr><tr><th>E-mail</th><td>{{ lead.email|default:"-" }}</td></tr>
+  <tr><th>Программа</th><td>{{ lead.program|default:"не выбрана" }}</td></tr><tr><th>Канал</th><td>{{ lead.source|default:"-" }}</td></tr>
+  <tr><th>Статус</th><td>{{ lead.get_status_display }}</td></tr><tr><th>Ответственный</th><td>{{ lead.manager|default:"-" }}</td></tr>
+  <tr><th>Поступило</th><td>{{ lead.created_at|date:"d.m.Y H:i" }}</td></tr>
+  <tr><th>Первый контакт</th><td>{{ lead.first_contact_at|date:"d.m.Y H:i"|default:"ещё не было" }}{% if lead.reaction_minutes is not None %} (через {{ lead.reaction_minutes }} мин){% endif %}</td></tr>
+  <tr><th>Комментарий</th><td>{{ lead.comment|default:"-" }}</td></tr>
+</table>
+{% if lead.status != "converted" %}
+<form method="post" class="actions">{% csrf_token %}
+  {% if not lead.first_contact_at %}<button class="btn" name="action" value="contact">Связался с клиентом</button>{% endif %}
+  {% if lead.program %}<button class="btn" name="action" value="convert">Создать сделку</button>{% endif %}
+  <button class="btn btn--ghost" name="action" value="reject" data-confirm="Отклонить обращение?">Отклонить</button>
+</form>
+{% else %}<p>Создана сделка: <a href="{{ lead.deal.get_absolute_url }}">{{ lead.deal }}</a></p>{% endif %}
+{% endblock %}

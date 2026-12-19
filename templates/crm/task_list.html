@@ -1,0 +1,14 @@
+{% extends "work.html" %}
+{% block title %}Задачи{% endblock %}
+{% block content %}
+<h1>Задачи</h1>
+<table class="grid">
+  <tr><th>Задача</th><th>Связано с</th><th>Приоритет</th><th>Срок</th><th></th></tr>
+  {% for t in tasks %}<tr class="{% if t.is_overdue %}row--alert{% elif t.is_done %}row--muted{% endif %}">
+    <td>{{ t.title }}</td>
+    <td>{% if t.deal %}<a href="{{ t.deal.get_absolute_url }}">{{ t.deal }}</a>{% elif t.lead %}<a href="{% url 'crm:lead_detail' t.lead.pk %}">{{ t.lead.name }}</a>{% endif %}</td>
+    <td>{{ t.get_priority_display }}</td><td>{{ t.due_date|date:"d.m.Y H:i" }}</td>
+    <td>{% if not t.is_done %}<form method="post">{% csrf_token %}<button class="btn btn--small" name="task" value="{{ t.pk }}">Выполнено</button></form>{% else %}выполнена{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5">Задач нет</td></tr>{% endfor %}
+</table>
+{% endblock %}

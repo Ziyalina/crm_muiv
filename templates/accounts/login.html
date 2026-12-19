@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<div class="auth panel">
+  <h1>Вход в систему</h1>
+  <form method="post">{% csrf_token %}{% include "includes/form.html" %}
+    <input type="hidden" name="next" value="{{ next }}"><button class="btn btn--wide">Войти</button></form>
+  <p>Нет учётной записи? <a href="{% url 'accounts:register' %}">Зарегистрируйтесь</a></p>
+</div>
+{% endblock %}

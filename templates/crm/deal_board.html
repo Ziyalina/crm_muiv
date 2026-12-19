@@ -1,0 +1,21 @@
+{% extends "work.html" %}{% load humanize %}
+{% block title %}Сделки{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<div class="head"><h1>Воронка сделок</h1><a class="btn" href="{% url 'crm:deal_create' %}">+ Новая сделка</a></div>
+<p class="hint">Перетащите карточку в другую колонку, чтобы сменить этап. При переводе в «Отказ» система запросит причину.</p>
+<div class="board" data-move-url="/crm/deals/0/move/">{% csrf_token %}
+  {% for col in columns %}
+  <div class="board__col" data-stage="{{ col.stage.pk }}" data-lost="{% if col.stage.is_final and not col.stage.is_success %}1{% endif %}">
+    <div class="board__head" style="--c:{{ col.stage.color }}">{{ col.stage.name }}<small>{{ col.deals|length }} · {{ col.sum|floatformat:0|intcomma }} ₽</small></div>
+    {% for d in col.deals %}
+    <a class="deal" draggable="true" data-deal="{{ d.pk }}" href="{{ d.get_absolute_url }}"><b>{{ d.client }}</b><span>{{ d.program }}</span><em>{{ d.amount|floatformat:0|intcomma }} ₽</em></a>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+<dialog id="lost-dialog" class="dialog">
+  <form method="dialog"><h3>Причина отказа</h3>{% include "includes/form.html" with form=lost_form %}
+    <div class="form-actions"><button class="btn" value="ok">Сохранить</button><button class="btn btn--ghost" value="cancel">Отмена</button></div></form>
+</dialog>
+{% endblock %}

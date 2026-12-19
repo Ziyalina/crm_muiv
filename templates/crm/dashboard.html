@@ -1,0 +1,33 @@
+{% extends "work.html" %}{% load humanize %}
+{% block title %}Рабочий стол{% endblock %}
+{% block content %}
+<h1>Рабочий стол менеджера</h1>
+<div class="kpis">
+  <div class="kpi"><span>Сделок в работе</span><b>{{ open_deals }}</b></div>
+  <div class="kpi"><span>Сумма в работе</span><b>{{ open_sum|floatformat:0|intcomma }} ₽</b></div>
+  <div class="kpi"><span>Продано в этом месяце</span><b>{{ won_month|floatformat:0|intcomma }} ₽</b></div>
+  <div class="kpi {% if overdue %}kpi--alert{% endif %}"><span>Просроченных задач</span><b>{{ overdue }}</b></div>
+</div>
+<div class="cols">
+  <section>
+    <h2>Новые обращения</h2>
+    <table class="grid">
+      <tr><th>Имя</th><th>Программа</th><th>Поступило</th></tr>
+      {% for l in new_leads %}<tr><td><a href="{% url 'crm:lead_detail' l.pk %}">{{ l.name }}</a></td><td>{{ l.program|default:"-" }}</td><td>{{ l.created_at|naturaltime }}</td></tr>
+      {% empty %}<tr><td colspan="3">Новых обращений нет</td></tr>{% endfor %}
+    </table>
+  </section>
+  <section>
+    <h2>Задачи</h2>
+    <ul class="tasks">
+      {% for t in tasks %}<li class="{% if t.is_overdue %}overdue{% endif %}"><span class="prio prio--{{ t.priority }}"></span>{{ t.title }}<small>{{ t.due_date|date:"d.m H:i" }}</small></li>
+      {% empty %}<li>Задач нет</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+<h2>Воронка продаж</h2>
+<div class="funnel">
+  {% for r in stats.by_stage %}<div class="funnel__row"><span>{{ r.stage.name }}</span><div class="bar" data-value="{{ r.count }}" data-max="{{ stats.total }}" style="--c:{{ r.stage.color }}"></div><b>{{ r.count }}</b></div>{% endfor %}
+</div>
+<p>Конверсия в продажу: <b>{{ stats.conversion }}%</b>, средний чек: <b>{{ stats.avg_check|intcomma }} ₽</b></p>
+{% endblock %}

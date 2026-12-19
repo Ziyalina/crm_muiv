@@ -1,0 +1,32 @@
+{% extends "work.html" %}{% load humanize %}
+{% block title %}{{ deal.title }}{% endblock %}
+{% block content %}
+<h1>{{ deal.title }}</h1>
+<div class="stages">
+  {% for s in stages %}
+  <form method="post" action="{% url 'crm:deal_move' deal.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="stage" value="{{ s.pk }}">
+    <button class="stage {% if s == deal.stage %}stage--current{% endif %}" style="--c:{{ s.color }}" {% if s.is_final and not s.is_success %}data-need-reason{% endif %}>{{ s.name }}</button></form>
+  {% endfor %}
+</div>
+<div class="cols">
+  <section>
+    <table class="props">
+      <tr><th>Клиент</th><td><a href="{{ deal.client.get_absolute_url }}">{{ deal.client }}</a>, {{ deal.client.phone }}</td></tr>
+      <tr><th>Программа</th><td>{{ deal.program }} ({{ deal.program.price|floatformat:0|intcomma }} ₽)</td></tr>
+      <tr><th>Слушателей</th><td>{{ deal.seats }}</td></tr><tr><th>Скидка</th><td>{{ deal.discount }}%</td></tr>
+      <tr><th>Сумма сделки</th><td><b>{{ deal.amount|floatformat:2|intcomma }} ₽</b></td></tr>
+      <tr><th>Менеджер</th><td>{{ deal.manager }}</td></tr><tr><th>Плановое закрытие</th><td>{{ deal.expected_close|date:"d.m.Y" }}</td></tr>
+      {% if deal.lost_reason %}<tr><th>Причина отказа</th><td>{{ deal.lost_reason }}</td></tr>{% endif %}
+    </table>
+  </section>
+  <section>
+    <h2>История</h2>
+    <form method="post" class="panel">{% csrf_token %}{% include "includes/form.html" with form=act_form %}<button class="btn btn--small" name="add_activity">Добавить</button></form>
+    <ul class="timeline">{% for a in deal.activities.all %}<li><small>{{ a.created_at|date:"d.m.Y H:i" }} · {{ a.get_kind_display }} · {{ a.author }}</small>{{ a.text }}</li>{% endfor %}</ul>
+    <h2>Задачи</h2>
+    <ul class="tasks">{% for t in deal.tasks.all %}<li class="{% if t.is_done %}done{% elif t.is_overdue %}overdue{% endif %}"><span class="prio prio--{{ t.priority }}"></span>{{ t.title }}<small>{{ t.due_date|date:"d.m H:i" }}</small></li>{% endfor %}</ul>
+    <form method="post" class="panel">{% csrf_token %}{% include "includes/form.html" with form=task_form %}<button class="btn btn--small" name="add_task">Поставить задачу</button></form>
+  </section>
+</div>
+<dialog id="lost-dialog" class="dialog"><form method="dialog"><h3>Причина отказа</h3>{% include "includes/form.html" with form=lost_form %}<div class="form-actions"><button class="btn" value="ok">Сохранить</button><button class="btn btn--ghost" value="cancel">Отмена</button></div></form></dialog>
+{% endblock %}

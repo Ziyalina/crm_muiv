@@ -1,0 +1,12 @@
+{% extends "work.html" %}
+{% block title %}Клиенты{% endblock %}
+{% block content %}
+<div class="head"><h1>Клиенты</h1><a class="btn" href="{% url 'crm:client_create' %}">+ Новый клиент</a></div>
+<form class="filters" method="get"><input type="search" name="q" value="{{ q }}" placeholder="ФИО, телефон, организация"><button class="btn">Найти</button></form>
+<table class="grid">
+  <tr><th>Клиент</th><th>Тип</th><th>Организация</th><th>Телефон</th><th>Канал</th><th>Менеджер</th><th>С нами с</th></tr>
+  {% for c in page %}<tr><td><a href="{{ c.get_absolute_url }}">{{ c.full_name }}</a></td><td>{{ c.get_kind_display }}</td><td>{{ c.company|default:"-" }}</td><td>{{ c.phone }}</td><td>{{ c.source|default:"-" }}</td><td>{{ c.manager|default:"-" }}</td><td>{{ c.created_at|date:"d.m.Y" }}</td></tr>
+  {% empty %}<tr><td colspan="7">Клиентов нет</td></tr>{% endfor %}
+</table>
+{% include "includes/pager.html" %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "work.html" %}{% load humanize %}
+{% block title %}{{ client.full_name }}{% endblock %}
+{% block content %}
+<div class="head"><h1>{{ client.full_name }}</h1><a class="btn btn--ghost" href="{% url 'crm:client_edit' client.pk %}">Редактировать</a></div>
+<div class="cols">
+  <section>
+    <table class="props">
+      <tr><th>Тип</th><td>{{ client.get_kind_display }}</td></tr><tr><th>Организация</th><td>{{ client.company|default:"-" }}</td></tr>
+      <tr><th>Телефон</th><td>{{ client.phone }}</td></tr><tr><th>E-mail</th><td>{{ client.email|default:"-" }}</td></tr>
+      <tr><th>Канал</th><td>{{ client.source|default:"-" }}</td></tr><tr><th>Менеджер</th><td>{{ client.manager|default:"-" }}</td></tr>
+      <tr><th>Оплачено всего</th><td>{{ client.total_paid|floatformat:0|intcomma }} ₽</td></tr><tr><th>Учётная запись</th><td>{{ client.user.username|default:"не зарегистрирован" }}</td></tr>
+    </table>
+    <h2>Сделки</h2>
+    <ul class="list">{% for d in client.deals.all %}<li><a href="{{ d.get_absolute_url }}">{{ d.program }}</a> - {{ d.stage }}, {{ d.amount|floatformat:0|intcomma }} ₽</li>{% empty %}<li>Сделок нет</li>{% endfor %}</ul>
+  </section>
+  <section>
+    <h2>Файлы клиента</h2>
+    <ul class="list">{% for f in client.attachments.all %}<li><a href="{{ f.file.url }}">{{ f.title }}</a> <small>{{ f.uploaded_at|date:"d.m.Y" }}, {{ f.uploaded_by }}</small></li>{% empty %}<li>Файлов нет</li>{% endfor %}</ul>
+    <form method="post" enctype="multipart/form-data" class="panel" novalidate>{% csrf_token %}{% include "includes/form.html" %}<button class="btn btn--small">Загрузить</button></form>
+  </section>
+</div>
+{% endblock %}

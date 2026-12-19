@@ -1,0 +1,7 @@
+{% extends "work.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<form method="post" class="panel form-2col" novalidate>{% csrf_token %}{% include "includes/form.html" %}
+  <div class="form-actions"><button class="btn">Сохранить</button><a class="btn btn--ghost" href="javascript:history.back()">Отмена</a></div></form>
+{% endblock %}
