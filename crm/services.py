@@ -116,34 +116,3 @@ def funnel_stats(date_from=None, date_to=None, manager=None):
         "conversion": round(won.count() * 100 / total, 1) if total else 0,
         "avg_check": (won_sum / won.count()).quantize(Decimal("1")) if won.count() else 0,
     }
-
-
-def source_stats():
-    """Эффективность каналов: обращения, продажи, выручка и стоимость одной продажи."""
-    rows = []
-    for src in Source.objects.all():
-        leads = Lead.objects.filter(source=src).count()
-        won = Deal.objects.filter(lead__source=src, stage__is_success=True)
-        revenue = won.aggregate(s=Sum("amount"))["s"] or Decimal("0")
-        rows.append({"source": src, "leads": leads, "won": won.count(), "revenue": revenue,
-                     "cost_per_sale": (src.monthly_cost / won.count()).quantize(Decimal("1"))
-                     if won.count() else None})
-    return rows
-
-
-def manager_stats():
-    """Результаты менеджеров: сделки в работе, выигранные сделки, выручка, среднее время реакции."""
-    rows = []
-    for m in User.objects.filter(role=User.Role.MANAGER):
-        leads = Lead.objects.filter(manager=m, first_contact_at__isnull=False)
-        reactions = [l.reaction_minutes() for l in leads]
-        won = Deal.objects.filter(manager=m, stage__is_success=True)
-        rows.append({
-            "manager": m,
-            "open": Deal.objects.filter(manager=m, stage__is_final=False).count(),
-            "won": won.count(),
-            "revenue": won.aggregate(s=Sum("amount"))["s"] or Decimal("0"),
-            "reaction": round(sum(reactions) / len(reactions)) if reactions else None,
-            "overdue": Task.objects.filter(assignee=m, is_done=False, due_date__lt=timezone.now()).count(),
-        })
-    return rows
