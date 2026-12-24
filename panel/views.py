@@ -242,3 +242,35 @@ def feedback(request):
             "breadcrumbs": crumbs(("Обратная связь", None)),
         },
     )
+
+
+def _period(request):
+    """Период отчёта из параметров запроса, по умолчанию - последние 90 дней."""
+    today = timezone.localdate()
+    try:
+        d1 = date.fromisoformat(request.GET.get("from", ""))
+    except ValueError:
+        d1 = today - timedelta(days=90)
+    try:
+        d2 = date.fromisoformat(request.GET.get("to", ""))
+    except ValueError:
+        d2 = today
+    return d1, d2
+
+
+@admin_required
+def reports(request):
+    """Отчёты: воронка, каналы, менеджеры, дебиторская задолженность; выгрузка в .xlsx и .docx."""
+    d1, d2 = _period(request)
+    funnel = services.funnel_stats(d1, d2)
+    sources = services.source_stats()
+    managers = services.manager_stats()
+    ctx = {
+        "d1": d1,
+        "d2": d2,
+        "funnel": funnel,
+        "sources": sources,
+        "managers": managers,
+        "breadcrumbs": crumbs(("Отчёты", None)),
+    }
+    return render(request, "panel/reports.html", ctx)

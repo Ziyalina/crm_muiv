@@ -15,4 +15,5 @@ urlpatterns = [
     path("programs/<int:pk>/", views.program_edit, name="program_edit"),
     path("directories/", views.directories, name="directories"),
     path("feedback/", views.feedback, name="feedback"),
+    path("reports/", views.reports, name="reports"),
 ]
