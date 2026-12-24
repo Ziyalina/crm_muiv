@@ -16,4 +16,5 @@ urlpatterns = [
     path("cabinet/deals/", views.my_deals, name="deals"),
     path("cabinet/contracts/", views.my_contracts, name="contracts"),
     path("cabinet/payments/", views.my_payments, name="payments"),
+    path("cabinet/documents/", views.my_documents, name="documents"),
 ]

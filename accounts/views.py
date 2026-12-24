@@ -142,3 +142,30 @@ def my_payments(request):
         "cabinet/payments.html",
         {"payments": payments, "breadcrumbs": crumbs(("Платежи", None))},
     )
+
+
+@client_required
+def my_documents(request):
+    """Загрузка документов клиентом (доступ к файловой системе сервера)."""
+    client = _client(request)
+    form = UploadForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid() and client:
+        try:
+            validate_upload(form.cleaned_data["file"])
+        except ValidationError as err:
+            form.add_error("file", err)
+        else:
+            Attachment.objects.create(
+                client=client,
+                title=form.cleaned_data["title"],
+                file=form.cleaned_data["file"],
+                uploaded_by=request.user,
+            )
+            messages.success(request, "Документ загружен")
+            return redirect("accounts:documents")
+    docs = Attachment.objects.filter(client=client) if client else []
+    return render(
+        request,
+        "cabinet/documents.html",
+        {"form": form, "docs": docs, "breadcrumbs": crumbs(("Документы", None))},
+    )
