@@ -195,7 +195,7 @@ def deal_create(request):
 
 @staff_required
 def deal_detail(request, pk):
-    """Карточка сделки: история, задачи, смена этапа."""
+    """Карточка сделки: история, задачи, договор, смена этапа."""
     deal = get_object_or_404(
         Deal.objects.select_related("client", "program", "stage", "manager"), pk=pk
     )
@@ -213,12 +213,19 @@ def deal_detail(request, pk):
             task.deal, task.assignee = deal, deal.manager or request.user
             task.save()
             return redirect(deal.get_absolute_url())
+        if "make_contract" in request.POST:
+            # договор и график из 1-6 платежей
+            parts = int(request.POST.get("parts", 1) or 1)
+            services.create_contract(deal, parts=max(1, min(parts, 6)))
+            messages.success(request, "Договор и график платежей сформированы")
+            return redirect(deal.get_absolute_url())
     ctx = {
         "deal": deal,
         "act_form": act_form,
         "task_form": task_form,
         "stages": DealStage.objects.all(),
         "lost_form": LostReasonForm(),
+        "contract": getattr(deal, "contract", None),
         "breadcrumbs": crumbs(("Сделки", "/crm/deals/"), (deal.title, None)),
     }
     return render(request, "crm/deal_detail.html", ctx)

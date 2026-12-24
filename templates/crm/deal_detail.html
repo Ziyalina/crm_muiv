@@ -18,6 +18,15 @@
       <tr><th>Менеджер</th><td>{{ deal.manager }}</td></tr><tr><th>Плановое закрытие</th><td>{{ deal.expected_close|date:"d.m.Y" }}</td></tr>
       {% if deal.lost_reason %}<tr><th>Причина отказа</th><td>{{ deal.lost_reason }}</td></tr>{% endif %}
     </table>
+    <h2>Договор</h2>
+    {% if contract %}
+      <p>{{ contract }} от {{ contract.date|date:"d.m.Y" }}, {{ contract.get_status_display|lower }}. Оплачено {{ contract.paid_sum|floatformat:0|intcomma }} из {{ contract.amount|floatformat:0|intcomma }} ₽.
+      </p>
+      <table class="grid"><tr><th>Срок</th><th>Сумма</th><th>Статус</th><th></th></tr>
+      {% for p in contract.payments.all %}<tr><td>{{ p.due_date|date:"d.m.Y" }}</td><td>{{ p.amount|floatformat:0|intcomma }} ₽</td><td>{{ p.get_status_display }}</td></tr>{% endfor %}</table>
+    {% else %}
+      <form method="post" class="actions">{% csrf_token %}<label>Платежей <select name="parts">{% for n in "123456" %}<option>{{ n }}</option>{% endfor %}</select></label><button class="btn" name="make_contract">Сформировать договор</button></form>
+    {% endif %}
   </section>
   <section>
     <h2>История</h2>
