@@ -371,3 +371,17 @@ def payment_mark(request, pk):
     payment.save()
     messages.success(request, "Оплата отмечена")
     return redirect(payment.contract.deal.get_absolute_url())
+
+
+@staff_required
+def contract_list(request):
+    contracts = own(
+        Contract.objects.select_related("deal__client", "deal__program"),
+        request.user,
+        "deal__manager",
+    )
+    return render(
+        request,
+        "crm/contract_list.html",
+        {"contracts": contracts, "breadcrumbs": crumbs(("Договоры", None))},
+    )

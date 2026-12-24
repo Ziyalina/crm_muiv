@@ -21,4 +21,5 @@ urlpatterns = [
     path("tasks/", views.task_list, name="tasks"),
     path("contracts/<int:pk>/docx/", views.contract_download, name="contract_docx"),
     path("payments/<int:pk>/paid/", views.payment_mark, name="payment_mark"),
+    path("contracts/", views.contract_list, name="contracts"),
 ]
