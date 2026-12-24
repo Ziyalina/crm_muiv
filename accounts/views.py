@@ -110,3 +110,19 @@ def my_deals(request):
         "cabinet/deals.html",
         {"deals": deals, "breadcrumbs": crumbs(("Мои заявки", None))},
     )
+
+
+@client_required
+def my_contracts(request):
+    """Мои договоры с возможностью скачать договор в формате .docx."""
+    client = _client(request)
+    contracts = (
+        Contract.objects.filter(deal__client=client).select_related("deal__program")
+        if client
+        else []
+    )
+    return render(
+        request,
+        "cabinet/contracts.html",
+        {"contracts": contracts, "breadcrumbs": crumbs(("Мои договоры", None))},
+    )
