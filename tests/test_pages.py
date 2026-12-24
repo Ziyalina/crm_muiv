@@ -10,7 +10,7 @@ from django.urls import reverse
 
 from accounts.models import User
 from crm import services
-from crm.models import Deal, DealStage, Lead
+from crm.models import Contract, Deal, DealStage, Lead
 
 
 class BaseCase(TestCase):
@@ -115,3 +115,13 @@ class BusinessLogicTest(BaseCase):
         resp = self.client.post(reverse("crm:deal_move", args=[deal.pk]), {"stage": lost.pk},
                                 HTTP_X_REQUESTED_WITH="XMLHttpRequest")
         self.assertEqual(resp.status_code, 400)
+
+    def test_exports(self):
+        self.login("admin", "Admin2026!")
+        for kind in ["funnel", "sources", "managers", "debts"]:
+            for fmt in ["xlsx", "docx"]:
+                resp = self.client.get(reverse("panel:reports") + f"?kind={kind}&format={fmt}")
+                self.assertEqual(resp.status_code, 200)
+                self.assertIn("attachment", resp["Content-Disposition"])
+        contract = Contract.objects.first()
+        self.assertEqual(self.client.get(reverse("crm:contract_docx", args=[contract.pk])).status_code, 200)
