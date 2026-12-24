@@ -1,0 +1,16 @@
+{% extends "work.html" %}{% load humanize %}
+{% block title %}Личный кабинет{% endblock %}
+{% block content %}
+<h1>Здравствуйте, {{ user.first_name|default:user.username }}!</h1>
+<div class="kpis">
+  <div class="kpi"><span>Заявок</span><b>{{ deals|length }}</b></div>
+  <div class="kpi"><span>Оплачено</span><b>{{ client.total_paid|floatformat:0|intcomma }} ₽</b></div>
+  <div class="kpi"><span>Ближайший платёж</span><b>{% if next_payment %}{{ next_payment.amount|floatformat:0|intcomma }} ₽ до {{ next_payment.due_date|date:"d.m" }}{% else %}нет{% endif %}</b></div>
+</div>
+<h2>Мои заявки</h2>
+<table class="grid">
+  <tr><th>Программа</th><th>Статус</th><th>Сумма</th></tr>
+  {% for d in deals %}<tr><td>{{ d.program }}</td><td><span class="badge" style="--c:{{ d.stage.color }}">{{ d.stage }}</span></td><td>{{ d.amount|floatformat:0|intcomma }} ₽</td></tr>
+  {% empty %}<tr><td colspan="3">Заявок пока нет. <a href="{% url 'portal:programs' %}">Выберите программу</a>.</td></tr>{% endfor %}
+</table>
+{% endblock %}

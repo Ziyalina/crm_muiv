@@ -15,7 +15,7 @@
     <div class="userbox">
       {% if user.is_authenticated %}
         {% if user.is_admin_role or user.is_manager_role %}<a href="{% url 'crm:dashboard' %}">CRM</a>{% endif %}
-        {% if user.is_client_role %}<a href="{% url 'accounts:profile' %}">Профиль</a>{% endif %}
+        {% if user.is_client_role %}<a href="{% url 'accounts:cabinet' %}">Кабинет</a>{% endif %}
         <span class="userbox__name">{{ user.full_name }} · {{ user.get_role_display }}</span>
         <form method="post" action="{% url 'accounts:logout' %}" class="inline">{% csrf_token %}<button class="link">Выйти</button></form>
       {% else %}
