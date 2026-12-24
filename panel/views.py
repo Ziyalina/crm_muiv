@@ -164,3 +164,34 @@ def user_edit(request, pk=None):
             ),
         },
     )
+
+
+@admin_required
+def programs(request):
+    qs = Program.objects.select_related("category").annotate(n_deals=Count("deals"))
+    return render(
+        request,
+        "panel/programs.html",
+        {"programs": qs, "breadcrumbs": crumbs(("Программы", None))},
+    )
+
+
+@admin_required
+def program_edit(request, pk=None):
+    obj = get_object_or_404(Program, pk=pk) if pk else None
+    form = ProgramForm(request.POST or None, instance=obj)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Программа сохранена")
+        return redirect("panel:programs")
+    return render(
+        request,
+        "panel/form.html",
+        {
+            "form": form,
+            "title": "Программа",
+            "breadcrumbs": crumbs(
+                ("Программы", "/panel/programs/"), ("Редактирование", None)
+            ),
+        },
+    )

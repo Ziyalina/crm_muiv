@@ -1,0 +1,9 @@
+{% extends "work.html" %}{% load humanize %}
+{% block title %}Программы{% endblock %}
+{% block content %}
+<div class="head"><h1>Образовательные программы</h1><a class="btn" href="{% url 'panel:program_create' %}">+ Добавить</a></div>
+<table class="grid">
+  <tr><th>Программа</th><th>Направление</th><th>Формат</th><th>Часы</th><th>Цена</th><th>Старт</th><th>Сделок</th><th>Набор</th></tr>
+  {% for p in programs %}<tr><td><a href="{% url 'panel:program_edit' p.pk %}">{{ p.title }}</a></td><td>{{ p.category }}</td><td>{{ p.get_study_format_display }}</td><td>{{ p.hours }}</td><td>{{ p.price|floatformat:0|intcomma }} ₽</td><td>{{ p.start_date|date:"d.m.Y" }}</td><td>{{ p.n_deals }}</td><td>{{ p.is_active|yesno:"открыт,закрыт" }}</td></tr>{% endfor %}
+</table>
+{% endblock %}
