@@ -265,6 +265,74 @@ def reports(request):
     funnel = services.funnel_stats(d1, d2)
     sources = services.source_stats()
     managers = services.manager_stats()
+    kind, fmt = request.GET.get("kind"), request.GET.get("format")
+    if kind and fmt in ("xlsx", "docx"):
+        if kind == "funnel":
+            title = f"Воронка продаж за {d1:%d.%m.%Y}-{d2:%d.%m.%Y}"
+            headers = ["Этап", "Сделок", "Сумма, руб."]
+            rows = [
+                (r["stage"].name, r["count"], float(r["amount"]))
+                for r in funnel["by_stage"]
+            ]
+        elif kind == "sources":
+            title = "Эффективность каналов привлечения"
+            headers = [
+                "Канал",
+                "Обращений",
+                "Продаж",
+                "Выручка, руб.",
+                "Затраты на продажу, руб.",
+            ]
+            rows = [
+                (
+                    r["source"].name,
+                    r["leads"],
+                    r["won"],
+                    float(r["revenue"]),
+                    float(r["cost_per_sale"]) if r["cost_per_sale"] else "-",
+                )
+                for r in sources
+            ]
+        elif kind == "debts":
+            title = "Ожидаемые и просроченные платежи"
+            headers = ["Договор", "Клиент", "Срок", "Сумма, руб.", "Статус"]
+            rows = [
+                (
+                    p.contract.number,
+                    p.contract.deal.client.full_name,
+                    p.due_date.strftime("%d.%m.%Y"),
+                    float(p.amount),
+                    p.get_status_display(),
+                )
+                for p in Payment.objects.exclude(status="paid").select_related(
+                    "contract__deal__client"
+                )
+            ]
+        else:
+            title = "Результаты менеджеров"
+            headers = [
+                "Менеджер",
+                "Сделок в работе",
+                "Выиграно",
+                "Выручка, руб.",
+                "Реакция, мин",
+                "Просрочено задач",
+            ]
+            rows = [
+                (
+                    str(r["manager"]),
+                    r["open"],
+                    r["won"],
+                    float(r["revenue"]),
+                    r["reaction"] or "-",
+                    r["overdue"],
+                )
+                for r in managers
+            ]
+        filename = f"report_{kind}.{fmt}"
+        if fmt == "xlsx":
+            return documents.table_xlsx(title, headers, rows, filename)
+        return documents.report_docx(title, headers, rows, filename)
     ctx = {
         "d1": d1,
         "d2": d2,

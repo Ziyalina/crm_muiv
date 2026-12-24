@@ -9,20 +9,21 @@
 </form>
 {% with q="from="|add:d1.isoformat|add:"&to="|add:d2.isoformat %}
 <section class="report">
-  <div class="head"><h2>Воронка продаж</h2></div>
+  <div class="head"><h2>Воронка продаж</h2><span><a href="?{{ q }}&kind=funnel&format=xlsx">Excel</a></span></div>
   <table class="grid"><tr><th>Этап</th><th>Сделок</th><th>Сумма</th></tr>
     {% for r in funnel.by_stage %}<tr><td>{{ r.stage.name }}</td><td>{{ r.count }}</td><td>{{ r.amount|floatformat:0|intcomma }} ₽</td></tr>{% endfor %}
     <tr class="row--total"><td>Итого</td><td>{{ funnel.total }}</td><td>конверсия {{ funnel.conversion }}%, средний чек {{ funnel.avg_check|intcomma }} ₽</td></tr></table>
 </section>
 <section class="report">
-  <div class="head"><h2>Каналы привлечения</h2></div>
+  <div class="head"><h2>Каналы привлечения</h2><span><a href="?{{ q }}&kind=sources&format=xlsx">Excel</a></span></div>
   <table class="grid"><tr><th>Канал</th><th>Обращений</th><th>Продаж</th><th>Выручка</th><th>Затраты на продажу</th></tr>
     {% for r in sources %}<tr><td>{{ r.source }}</td><td>{{ r.leads }}</td><td>{{ r.won }}</td><td>{{ r.revenue|floatformat:0|intcomma }} ₽</td><td>{% if r.cost_per_sale %}{{ r.cost_per_sale|intcomma }} ₽{% else %}-{% endif %}</td></tr>{% endfor %}</table>
 </section>
 <section class="report">
-  <div class="head"><h2>Менеджеры</h2></div>
+  <div class="head"><h2>Менеджеры</h2><span><a href="?{{ q }}&kind=managers&format=xlsx">Excel</a></span></div>
   <table class="grid"><tr><th>Менеджер</th><th>В работе</th><th>Выиграно</th><th>Выручка</th><th>Реакция</th></tr>
     {% for r in managers %}<tr><td>{{ r.manager }}</td><td>{{ r.open }}</td><td>{{ r.won }}</td><td>{{ r.revenue|floatformat:0|intcomma }} ₽</td><td>{% if r.reaction is not None %}{{ r.reaction }} мин{% else %}-{% endif %}</td></tr>{% endfor %}</table>
 </section>
+<p><a class="btn btn--ghost" href="?{{ q }}&kind=debts&format=xlsx">Выгрузить ожидаемые платежи (Excel)</a></p>
 {% endwith %}
 {% endblock %}
