@@ -125,3 +125,42 @@ def dashboard(request):
         "breadcrumbs": crumbs(("Показатели", None)),
     }
     return render(request, "panel/dashboard.html", ctx)
+
+
+@admin_required
+def users(request):
+    role = request.GET.get("role", "")
+    qs = User.objects.all()
+    if role:
+        qs = qs.filter(role=role)
+    return render(
+        request,
+        "panel/users.html",
+        {
+            "users": qs,
+            "role": role,
+            "roles": User.Role.choices,
+            "breadcrumbs": crumbs(("Пользователи", None)),
+        },
+    )
+
+
+@admin_required
+def user_edit(request, pk=None):
+    obj = get_object_or_404(User, pk=pk) if pk else None
+    form = UserAdminForm(request.POST or None, instance=obj)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Пользователь сохранён")
+        return redirect("panel:users")
+    return render(
+        request,
+        "panel/form.html",
+        {
+            "form": form,
+            "title": "Пользователь",
+            "breadcrumbs": crumbs(
+                ("Пользователи", "/panel/users/"), ("Редактирование", None)
+            ),
+        },
+    )
