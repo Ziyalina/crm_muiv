@@ -360,3 +360,14 @@ def contract_download(request, pk):
     if user.is_manager_role and contract.deal.manager_id != user.id:
         raise PermissionDenied
     return documents.contract_docx(contract)
+
+
+@staff_required
+@require_POST
+def payment_mark(request, pk):
+    """Отметка поступления оплаты."""
+    payment = get_object_or_404(Payment, pk=pk)
+    payment.status, payment.paid_date = Payment.Status.PAID, timezone.localdate()
+    payment.save()
+    messages.success(request, "Оплата отмечена")
+    return redirect(payment.contract.deal.get_absolute_url())

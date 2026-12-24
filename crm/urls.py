@@ -20,4 +20,5 @@ urlpatterns = [
     path("clients/<int:pk>/edit/", views.client_edit, name="client_edit"),
     path("tasks/", views.task_list, name="tasks"),
     path("contracts/<int:pk>/docx/", views.contract_download, name="contract_docx"),
+    path("payments/<int:pk>/paid/", views.payment_mark, name="payment_mark"),
 ]

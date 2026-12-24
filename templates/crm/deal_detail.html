@@ -23,7 +23,8 @@
       <p>{{ contract }} от {{ contract.date|date:"d.m.Y" }}, {{ contract.get_status_display|lower }}. Оплачено {{ contract.paid_sum|floatformat:0|intcomma }} из {{ contract.amount|floatformat:0|intcomma }} ₽.
       <a class="btn btn--small" href="{% url 'crm:contract_docx' contract.pk %}">Скачать .docx</a></p>
       <table class="grid"><tr><th>Срок</th><th>Сумма</th><th>Статус</th><th></th></tr>
-      {% for p in contract.payments.all %}<tr><td>{{ p.due_date|date:"d.m.Y" }}</td><td>{{ p.amount|floatformat:0|intcomma }} ₽</td><td>{{ p.get_status_display }}</td></tr>{% endfor %}</table>
+      {% for p in contract.payments.all %}<tr><td>{{ p.due_date|date:"d.m.Y" }}</td><td>{{ p.amount|floatformat:0|intcomma }} ₽</td><td>{{ p.get_status_display }}</td>
+        <td>{% if p.status != "paid" %}<form method="post" action="{% url 'crm:payment_mark' p.pk %}">{% csrf_token %}<button class="btn btn--small">Оплачено</button></form>{% endif %}</td></tr>{% endfor %}</table>
     {% else %}
       <form method="post" class="actions">{% csrf_token %}<label>Платежей <select name="parts">{% for n in "123456" %}<option>{{ n }}</option>{% endfor %}</select></label><button class="btn" name="make_contract">Сформировать договор</button></form>
     {% endif %}
