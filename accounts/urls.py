@@ -13,4 +13,5 @@ urlpatterns = [
     path("after-login/", views.after_login, name="after_login"),
     path("profile/", views.profile, name="profile"),
     path("cabinet/", views.cabinet, name="cabinet"),
+    path("cabinet/deals/", views.my_deals, name="deals"),
 ]

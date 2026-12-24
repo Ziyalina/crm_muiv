@@ -1,0 +1,10 @@
+{% extends "work.html" %}{% load humanize %}
+{% block title %}Мои заявки{% endblock %}
+{% block content %}
+<h1>Мои заявки</h1>
+<table class="grid">
+  <tr><th>Программа</th><th>Старт</th><th>Этап</th><th>Менеджер</th><th>Сумма</th></tr>
+  {% for d in deals %}<tr><td>{{ d.program }}</td><td>{{ d.program.start_date|date:"d.m.Y" }}</td><td><span class="badge" style="--c:{{ d.stage.color }}">{{ d.stage }}</span></td><td>{{ d.manager }}</td><td>{{ d.amount|floatformat:0|intcomma }} ₽</td></tr>
+  {% empty %}<tr><td colspan="5">Заявок нет.</td></tr>{% endfor %}
+</table>
+{% endblock %}

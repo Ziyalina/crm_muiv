@@ -94,3 +94,19 @@ def cabinet(request):
         "breadcrumbs": crumbs(),
     }
     return render(request, "cabinet/index.html", ctx)
+
+
+@client_required
+def my_deals(request):
+    """Мои заявки на обучение и их статус."""
+    client = _client(request)
+    deals = (
+        Deal.objects.filter(client=client).select_related("program", "stage", "manager")
+        if client
+        else []
+    )
+    return render(
+        request,
+        "cabinet/deals.html",
+        {"deals": deals, "breadcrumbs": crumbs(("Мои заявки", None))},
+    )
