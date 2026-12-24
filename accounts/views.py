@@ -126,3 +126,19 @@ def my_contracts(request):
         "cabinet/contracts.html",
         {"contracts": contracts, "breadcrumbs": crumbs(("Мои договоры", None))},
     )
+
+
+@client_required
+def my_payments(request):
+    """График и история платежей."""
+    client = _client(request)
+    payments = (
+        Payment.objects.filter(contract__deal__client=client).select_related("contract")
+        if client
+        else []
+    )
+    return render(
+        request,
+        "cabinet/payments.html",
+        {"payments": payments, "breadcrumbs": crumbs(("Платежи", None))},
+    )

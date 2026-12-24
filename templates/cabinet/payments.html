@@ -1,0 +1,10 @@
+{% extends "work.html" %}{% load humanize %}
+{% block title %}Платежи{% endblock %}
+{% block content %}
+<h1>Платежи</h1>
+<table class="grid">
+  <tr><th>Договор</th><th>Срок</th><th>Сумма</th><th>Способ</th><th>Статус</th><th>Оплачен</th></tr>
+  {% for p in payments %}<tr class="{% if p.status == 'overdue' %}row--alert{% endif %}"><td>{{ p.contract.number }}</td><td>{{ p.due_date|date:"d.m.Y" }}</td><td>{{ p.amount|floatformat:0|intcomma }} ₽</td><td>{{ p.get_method_display }}</td><td>{{ p.get_status_display }}</td><td>{{ p.paid_date|date:"d.m.Y"|default:"-" }}</td></tr>
+  {% empty %}<tr><td colspan="6">Платежей нет.</td></tr>{% endfor %}
+</table>
+{% endblock %}
