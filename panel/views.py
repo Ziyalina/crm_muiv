@@ -1,0 +1,127 @@
+"""Панель администратора: показатели, пользователи, программы, справочники, обращения с сайта, отчёты."""
+
+from datetime import date, timedelta
+
+from django import forms
+from django.contrib import messages
+from django.db.models import Count, Sum
+from django.db.models.functions import TruncMonth
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+
+from accounts.decorators import admin_required
+from accounts.models import User
+from catalog.models import Program
+from crm import documents, services
+from crm.models import Deal, DealStage, Lead, Payment, Source
+from portal.models import FeedbackMessage
+
+
+def crumbs(*items):
+    return [("Главная", "/"), ("Панель администратора", "/panel/")] + list(items)
+
+
+class UserAdminForm(forms.ModelForm):
+    """Создание и редактирование пользователя администратором (с назначением роли)."""
+
+    password = forms.CharField(
+        label="Новый пароль",
+        required=False,
+        widget=forms.PasswordInput,
+        help_text="Оставьте пустым, чтобы не менять",
+    )
+
+    class Meta:
+        model = User
+        fields = [
+            "username",
+            "last_name",
+            "first_name",
+            "patronymic",
+            "email",
+            "phone",
+            "position",
+            "role",
+            "is_active",
+        ]
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        if self.cleaned_data.get("password"):
+            user.set_password(self.cleaned_data["password"])
+        if commit:
+            user.save()
+        return user
+
+
+class ProgramForm(forms.ModelForm):
+    class Meta:
+        model = Program
+        fields = [
+            "category",
+            "title",
+            "slug",
+            "short_description",
+            "description",
+            "study_format",
+            "hours",
+            "duration_weeks",
+            "price",
+            "start_date",
+            "seats",
+            "document",
+            "is_active",
+        ]
+        widgets = {
+            "start_date": forms.DateInput(attrs={"type": "date"}),
+            "description": forms.Textarea(attrs={"rows": 5}),
+        }
+
+
+class SourceForm(forms.ModelForm):
+    class Meta:
+        model = Source
+        fields = ["name", "code", "monthly_cost", "is_active"]
+
+
+class StageForm(forms.ModelForm):
+    class Meta:
+        model = DealStage
+        fields = [
+            "name",
+            "sort_order",
+            "probability",
+            "is_final",
+            "is_success",
+            "color",
+        ]
+        widgets = {"color": forms.TextInput(attrs={"type": "color"})}
+
+
+@admin_required
+def dashboard(request):
+    """Сводные показатели продаж для руководства."""
+    stats = services.funnel_stats()
+    monthly = (
+        Deal.objects.filter(stage__is_success=True, closed_at__isnull=False)
+        .annotate(m=TruncMonth("closed_at"))
+        .values("m")
+        .annotate(total=Sum("amount"), n=Count("id"))
+        .order_by("m")
+    )
+    ctx = {
+        "stats": stats,
+        "monthly": list(monthly),
+        "leads_total": Lead.objects.count(),
+        "leads_new": Lead.objects.filter(status=Lead.Status.NEW).count(),
+        "debt": (
+            Payment.objects.filter(status__in=["planned", "overdue"]).aggregate(
+                s=Sum("amount")
+            )["s"]
+            or 0
+        ),
+        "feedback_new": FeedbackMessage.objects.filter(is_processed=False).count(),
+        "managers": services.manager_stats(),
+        "breadcrumbs": crumbs(("Показатели", None)),
+    }
+    return render(request, "panel/dashboard.html", ctx)

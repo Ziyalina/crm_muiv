@@ -48,7 +48,7 @@ def after_login(request):
     """Перенаправление после входа в зависимости от роли."""
     user = request.user
     if user.is_admin_role:
-        return redirect("crm:dashboard")
+        return redirect("panel:dashboard")
     if user.is_manager_role:
         return redirect("crm:dashboard")
     return redirect("accounts:cabinet")

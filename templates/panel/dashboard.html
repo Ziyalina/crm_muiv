@@ -1,0 +1,28 @@
+{% extends "work.html" %}{% load humanize %}
+{% block title %}Показатели{% endblock %}
+{% block content %}
+<h1>Панель администратора</h1>
+<div class="kpis">
+  <div class="kpi"><span>Обращений всего</span><b>{{ leads_total }}</b></div>
+  <div class="kpi {% if leads_new %}kpi--alert{% endif %}"><span>Не обработано</span><b>{{ leads_new }}</b></div>
+  <div class="kpi"><span>Выручка (выиграно)</span><b>{{ stats.won_sum|floatformat:0|intcomma }} ₽</b></div>
+  <div class="kpi"><span>Конверсия</span><b>{{ stats.conversion }}%</b></div>
+  <div class="kpi"><span>Ожидается оплат</span><b>{{ debt|floatformat:0|intcomma }} ₽</b></div>
+  <div class="kpi"><span>Новых сообщений</span><b>{{ feedback_new }}</b></div>
+</div>
+<div class="cols">
+  <section>
+    <h2>Продажи по месяцам</h2>
+    <canvas id="chart" height="220" data-labels="{% for r in monthly %}{{ r.m|date:'m.Y' }}{% if not forloop.last %},{% endif %}{% endfor %}" data-values="{% for r in monthly %}{{ r.total|floatformat:0 }}{% if not forloop.last %},{% endif %}{% endfor %}"></canvas>
+  </section>
+  <section>
+    <h2>Воронка</h2>
+    <div class="funnel">{% for r in stats.by_stage %}<div class="funnel__row"><span>{{ r.stage.name }}</span><div class="bar" data-value="{{ r.count }}" data-max="{{ stats.total }}" style="--c:{{ r.stage.color }}"></div><b>{{ r.count }}</b></div>{% endfor %}</div>
+  </section>
+</div>
+<h2>Менеджеры</h2>
+<table class="grid">
+  <tr><th>Менеджер</th><th>В работе</th><th>Выиграно</th><th>Выручка</th><th>Среднее время реакции</th><th>Просрочено задач</th></tr>
+  {% for r in managers %}<tr><td>{{ r.manager }}</td><td>{{ r.open }}</td><td>{{ r.won }}</td><td>{{ r.revenue|floatformat:0|intcomma }} ₽</td><td>{% if r.reaction is not None %}{{ r.reaction }} мин{% else %}-{% endif %}</td><td>{{ r.overdue }}</td></tr>{% endfor %}
+</table>
+{% endblock %}
