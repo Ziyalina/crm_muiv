@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from accounts.decorators import admin_required
+from accounts.files import folder_usage
 from accounts.models import User
 from catalog.models import Program
 from crm import documents, services
@@ -193,5 +194,34 @@ def program_edit(request, pk=None):
             "breadcrumbs": crumbs(
                 ("Программы", "/panel/programs/"), ("Редактирование", None)
             ),
+        },
+    )
+
+
+@admin_required
+def directories(request):
+    """Справочники: каналы привлечения и этапы воронки (настройки системы)."""
+    src_form = SourceForm(
+        request.POST if "add_source" in request.POST else None, prefix="src"
+    )
+    st_form = StageForm(
+        request.POST if "add_stage" in request.POST else None, prefix="st"
+    )
+    if request.method == "POST":
+        for form in (src_form, st_form):
+            if form.is_bound and form.is_valid():
+                form.save()
+                messages.success(request, "Запись добавлена")
+                return redirect("panel:directories")
+    return render(
+        request,
+        "panel/directories.html",
+        {
+            "sources": Source.objects.all(),
+            "stages": DealStage.objects.all(),
+            "src_form": src_form,
+            "st_form": st_form,
+            "media": folder_usage(),
+            "breadcrumbs": crumbs(("Справочники", None)),
         },
     )

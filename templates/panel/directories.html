@@ -1,0 +1,21 @@
+{% extends "work.html" %}{% load humanize %}
+{% block title %}Справочники{% endblock %}
+{% block content %}
+<h1>Справочники и настройки</h1>
+<div class="cols">
+  <section>
+    <h2>Каналы привлечения</h2>
+    <table class="grid"><tr><th>Канал</th><th>Код</th><th>Затраты/мес.</th><th>Активен</th></tr>
+      {% for s in sources %}<tr><td>{{ s.name }}</td><td>{{ s.code }}</td><td>{{ s.monthly_cost|floatformat:0|intcomma }} ₽</td><td>{{ s.is_active|yesno:"да,нет" }}</td></tr>{% endfor %}</table>
+    <form method="post" class="panel">{% csrf_token %}{% include "includes/form.html" with form=src_form %}<button class="btn btn--small" name="add_source">Добавить канал</button></form>
+  </section>
+  <section>
+    <h2>Этапы воронки</h2>
+    <table class="grid"><tr><th>№</th><th>Этап</th><th>Вероятность</th><th>Тип</th></tr>
+      {% for s in stages %}<tr><td>{{ s.sort_order }}</td><td><span class="badge" style="--c:{{ s.color }}">{{ s.name }}</span></td><td>{{ s.probability }}%</td><td>{% if s.is_final %}{{ s.is_success|yesno:"успех,отказ" }}{% else %}рабочий{% endif %}</td></tr>{% endfor %}</table>
+    <form method="post" class="panel">{% csrf_token %}{% include "includes/form.html" with form=st_form %}<button class="btn btn--small" name="add_stage">Добавить этап</button></form>
+    <h2>Файловое хранилище</h2>
+    <p>Загружено файлов: <b>{{ media.files }}</b>, занято <b>{{ media.size_mb }} МБ</b>.</p>
+  </section>
+</div>
+{% endblock %}
