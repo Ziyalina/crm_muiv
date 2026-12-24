@@ -63,7 +63,9 @@ def profile(request):
         messages.success(request, "Профиль сохранён")
         return redirect("accounts:profile")
     return render(
-        request, "accounts/profile.html", {"form": form, "breadcrumbs": crumbs()}
+        request,
+        "cabinet/profile.html",
+        {"form": form, "breadcrumbs": crumbs(("Профиль", None))},
     )
 
 
