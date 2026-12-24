@@ -21,7 +21,7 @@
     <h2>Договор</h2>
     {% if contract %}
       <p>{{ contract }} от {{ contract.date|date:"d.m.Y" }}, {{ contract.get_status_display|lower }}. Оплачено {{ contract.paid_sum|floatformat:0|intcomma }} из {{ contract.amount|floatformat:0|intcomma }} ₽.
-      </p>
+      <a class="btn btn--small" href="{% url 'crm:contract_docx' contract.pk %}">Скачать .docx</a></p>
       <table class="grid"><tr><th>Срок</th><th>Сумма</th><th>Статус</th><th></th></tr>
       {% for p in contract.payments.all %}<tr><td>{{ p.due_date|date:"d.m.Y" }}</td><td>{{ p.amount|floatformat:0|intcomma }} ₽</td><td>{{ p.get_status_display }}</td></tr>{% endfor %}</table>
     {% else %}

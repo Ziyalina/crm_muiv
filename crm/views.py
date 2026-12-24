@@ -9,10 +9,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from accounts.decorators import staff_required
+from accounts.decorators import role_required, staff_required
 from accounts.files import validate_upload
 from accounts.forms import UploadForm
-from crm import services
+from crm import documents, services
 from crm.forms import (
     ActivityForm,
     ClientForm,
@@ -21,7 +21,16 @@ from crm.forms import (
     LostReasonForm,
     TaskForm,
 )
-from crm.models import Attachment, Client, Deal, DealStage, Lead, Task
+from crm.models import (
+    Attachment,
+    Client,
+    Contract,
+    Deal,
+    DealStage,
+    Lead,
+    Payment,
+    Task,
+)
 
 
 def crumbs(*items):
@@ -334,3 +343,20 @@ def task_list(request):
         "crm/task_list.html",
         {"tasks": tasks[:50], "breadcrumbs": crumbs(("Задачи", None))},
     )
+
+
+# ---------- Договоры ----------
+
+
+@role_required("admin", "manager", "client")
+def contract_download(request, pk):
+    """Скачивание договора .docx. Клиент может скачать только свой договор."""
+    contract = get_object_or_404(
+        Contract.objects.select_related("deal__client", "deal__program"), pk=pk
+    )
+    user = request.user
+    if user.is_client_role and contract.deal.client.user_id != user.id:
+        raise PermissionDenied
+    if user.is_manager_role and contract.deal.manager_id != user.id:
+        raise PermissionDenied
+    return documents.contract_docx(contract)
