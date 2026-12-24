@@ -62,6 +62,11 @@ class AccessTest(BaseCase):
     def test_client_cannot_open_crm(self):
         self.login("client", "Client2026!")
         self.assertEqual(self.client.get(reverse("crm:dashboard")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("panel:dashboard")).status_code, 403)
+
+    def test_manager_cannot_open_panel(self):
+        self.login("manager1", "Manager2026!")
+        self.assertEqual(self.client.get(reverse("panel:users")).status_code, 403)
 
     def test_manager_sees_only_own_deals(self):
         self.login("manager1", "Manager2026!")
@@ -70,10 +75,12 @@ class AccessTest(BaseCase):
 
     def test_role_pages(self):
         pages = {
-            ("client", "Client2026!"): ["accounts:profile"],
+            ("client", "Client2026!"): ["accounts:cabinet", "accounts:deals", "accounts:contracts",
+                                        "accounts:payments", "accounts:documents", "accounts:profile"],
             ("manager1", "Manager2026!"): ["crm:dashboard", "crm:leads", "crm:deals", "crm:clients", "crm:tasks",
                                            "crm:lead_create", "crm:deal_create"],
-            ("admin", "Admin2026!"): ["crm:dashboard", "crm:leads", "crm:deals", "crm:clients"],
+            ("admin", "Admin2026!"): ["panel:dashboard", "panel:users", "panel:programs", "panel:directories",
+                                      "panel:feedback", "panel:reports", "panel:user_create"],
         }
         for (user, pwd), names in pages.items():
             self.client.logout()
