@@ -1,0 +1,11 @@
+{% extends "work.html" %}
+{% block title %}Обратная связь{% endblock %}
+{% block content %}
+<h1>Сообщения обратной связи</h1>
+<table class="grid">
+  <tr><th>Получено</th><th>Имя</th><th>Контакты</th><th>Тема</th><th>Сообщение</th><th></th></tr>
+  {% for m in items %}<tr class="{% if m.is_processed %}row--muted{% endif %}"><td>{{ m.created_at|date:"d.m.Y H:i" }}</td><td>{{ m.name }}</td><td>{{ m.email }}<br>{{ m.phone }}</td><td>{{ m.get_topic_display }}</td><td>{{ m.text|truncatechars:120 }}</td>
+    <td>{% if not m.is_processed %}<form method="post">{% csrf_token %}<button class="btn btn--small" name="msg" value="{{ m.pk }}">Обработано</button></form>{% else %}обработано{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6">Сообщений нет</td></tr>{% endfor %}
+</table>
+{% endblock %}

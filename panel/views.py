@@ -225,3 +225,20 @@ def directories(request):
             "breadcrumbs": crumbs(("Справочники", None)),
         },
     )
+
+
+@admin_required
+def feedback(request):
+    if request.method == "POST":
+        FeedbackMessage.objects.filter(pk=request.POST.get("msg")).update(
+            is_processed=True
+        )
+        return redirect("panel:feedback")
+    return render(
+        request,
+        "panel/feedback.html",
+        {
+            "items": FeedbackMessage.objects.all()[:100],
+            "breadcrumbs": crumbs(("Обратная связь", None)),
+        },
+    )
